@@ -165,9 +165,95 @@ def tree_search(problem, fringe):
     return None
 
 def solve_genetic_algorithm(universe, applicants):
-    
-    pass
+    chromosome_length = len(applicants)
+    population_size = 100
+    def fitness(chromosome):
+        covered_skills = set()
+        for i in range(len(chromosome)):
+            if chromosome[i] == 1:
+                covered_skills.update(applicants[i])
+        if covered_skills >= universe:
+            return 1 / sum(chromosome)  # Minimize number of applicants
+        else:
+            return 0  # Not a valid solution
 
+    def generate_chromosome():
+        return [random.randint(0, 1) for _ in range(chromosome_length)]
+
+    def select_parents(population):
+        weights = [fitness(chromosome) for chromosome in population]
+        total_fitness = sum(weights)
+        if total_fitness == 0:
+            return random.choices(population, k=2)
+        probabilities = [w / total_fitness for w in weights]
+        return random.choices(population, probabilities, k=2)
+
+    def crossover(parent1, parent2):
+        point = random.randint(1, chromosome_length - 1)
+        child1 = parent1[:point] + parent2[point:]
+        child2 = parent2[:point] + parent1[point:]
+        return child1, child2
+
+    def mutate(chromosome):
+        for i in range(len(chromosome)):
+            if random.random() < 0.01:  # Mutation rate
+                chromosome[i] = 1 - chromosome[i]
+
+    def repair(chromosome):
+        covered_skills = set()
+        for i in range(len(chromosome)):
+            if chromosome[i] == 1:
+                covered_skills.update(applicants[i])
+        missing_skills = universe - covered_skills
+        for skill in missing_skills:
+            for i, skills in enumerate(applicants):
+                if skill in skills and chromosome[i] == 0:
+                    chromosome[i] = 1
+                    break
+
+    # Initialize population
+    population = [generate_chromosome() for _ in range(population_size)]
+    for generation in range(1000):
+        new_population = []
+        for _ in range(population_size // 2):
+            parent1, parent2 = select_parents(population)
+            child1, child2 = crossover(parent1, parent2)
+            mutate(child1)
+            mutate(child2)
+            repair(child1)
+            repair(child2)
+            new_population.extend([child1, child2])
+        population = new_population
+
+    evaluated_population = [(fitness(chromosome), chromosome) for chromosome in population]
+    best_chromosome = max(evaluated_population, key=lambda x: x[0])[1]
+    solution = [i for i in range(len(best_chromosome)) if best_chromosome[i] == 1]
+    return solution
+
+def experiment(universe, applicants):
+    problem = Problem(universe, applicants)
+
+    # Greedy Search
+    start_time = time.time()
+    greedy_solution = tree_search(problem, GreedyFringe())
+    greedy_time = time.time() - start_time
+    greedy_quality = len(greedy_solution) if greedy_solution else float('inf')
+
+    # DFS Search
+    start_time = time.time()
+    dfs_solution = tree_search(problem, DFSFringe())
+    dfs_time = time.time() - start_time
+    dfs_quality = len(dfs_solution) if dfs_solution else float('inf')
+
+    # Genetic Algorithm
+    start_time = time.time()
+    ga_solution = solve_genetic_algorithm(universe, applicants)
+    ga_time = time.time() - start_time
+    ga_quality = len(ga_solution) if ga_solution else float('inf')
+
+    return greedy_time, greedy_quality, dfs_time, dfs_quality, ga_time, ga_quality
+
+    
 # --- Research Execution Logic ---
 # Use the constants and the generate_dataset function to run 300 trials.
 # Collect averages for time and quality for groups of 10, 15, 20, 25, 30, and 35 applicants.
