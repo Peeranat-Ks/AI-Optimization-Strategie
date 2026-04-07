@@ -69,7 +69,8 @@ class Problem:
 
     def test_goal(self, state):
         # NOTE: Your code goes here!
-        pass
+        # Check if all skills in the universe are covered
+        return state >= self.__universe
 
     def step_cost(self, node):
         return 1  # Each hiring decision increases cost f(S) by 1
@@ -77,7 +78,11 @@ class Problem:
     def get_successor(self, state):
         # NOTE: Your code goes here!
         # Should return a list of (applicant_index, new_state)
-        pass
+        successors = []
+        for i, skills in enumerate(self.__applicants):
+            new_state = state.union(skills)
+            successors.append((i, frozenset(new_state)))
+        return successors
 
     def expand(self, node):
         successors = []
@@ -114,11 +119,31 @@ class Fringe(abc.ABC):
 
 class GreedyFringe(Fringe):
     # Implement using heapq based on heuristic h(n)
-    pass
+    def __init__(self):
+        self.__heap = []
+
+    def add(self, node):
+        heapq.heappush(self.__heap, node)
+
+    def pop(self):
+        return heapq.heappop(self.__heap)
+
+    def empty(self):
+        return len(self.__heap) == 0
 
 class DFSFringe(Fringe):
     # Implement using a list as a stack (LIFO)
-    pass
+    def __init__(self):
+        self.__stack = []
+
+    def add(self, node):
+        self.__stack.append(node)
+
+    def pop(self):
+        return self.__stack.pop()
+
+    def empty(self):
+        return len(self.__stack) == 0
 
 def tree_search(problem, fringe):
     fringe.add(Node(problem.get_initial_state(), 0, 0, None, None))
@@ -134,11 +159,13 @@ def tree_search(problem, fringe):
         if problem.test_goal(state):
             return problem.solution(node)
 
-        fringe.insert_all(problem.expand(node))
+        for successor in problem.expand(node):
+            fringe.add(successor)
+
     return None
 
 def solve_genetic_algorithm(universe, applicants):
-    # Metaheuristic implementation
+    
     pass
 
 # --- Research Execution Logic ---
